@@ -1,19 +1,10 @@
 <script setup lang="ts">
-/**
- * ============================================================================
- * AccountsPage.vue
- * ============================================================================
- * The primary dashboard for Branch Managers to view, search, and manage 
- * platform identities. It implements an extracted AccountFormModal to keep
- * state clean and separated.
- */
-
 import { ref, computed, onMounted } from 'vue'
 import TextInput from '@/components/forms/TextInput.vue'
 import SelectInput from '@/components/forms/SelectInput.vue'
 import RoleBadge from '@/components/shared/RoleBadge.vue'
 import AccountFormModal from '@/components/forms/AccountFormModal.vue'
-import api from '@/api/axios' 
+import api from '@/api/axios'
 
 interface UserAccount {
     id: number
@@ -23,16 +14,13 @@ interface UserAccount {
     expiry_date?: string
 }
 
-// --- Core State ---
 const users = ref<UserAccount[]>([])
 const cohorts = ref<{ label: string; value: number }[]>([])
 const isLoading = ref(true)
 
-// --- Search & Filter State ---
 const searchQuery = ref('')
 const roleFilter = ref('')
 
-// --- Modal & Notification State ---
 const isModalOpen = ref(false)
 const selectedUser = ref<UserAccount | null>(null)
 const successMessage = ref('')
@@ -44,27 +32,17 @@ const roleOptions = [
     { label: 'Branch Manager', value: 'branch_manager' }
 ]
 
-// --- Computed ---
-
-/**
- * Real-time client-side filtering of the datatable based on 
- * the text input and role dropdown.
- */
-const filteredUsers = computed(() => {
-    return users.value.filter(user => {
-        const matchesSearch = user.name.toLowerCase().includes(searchQuery.value.toLowerCase()) || 
-                              user.email.toLowerCase().includes(searchQuery.value.toLowerCase())
+const filteredUsers = computed(() =>
+    users.value.filter(user => {
+        const matchesSearch =
+            user.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+            user.email.toLowerCase().includes(searchQuery.value.toLowerCase())
         const matchesRole = roleFilter.value ? user.role === roleFilter.value : true
         return matchesSearch && matchesRole
     })
-})
+)
 
-// --- Methods ---
-
-/**
- * Fetch the main dataset on load (Users + Cohorts)
- */
-async function fetchData() {
+async function fetchData(): Promise<void> {
     isLoading.value = true
     try {
         const userRes = await api.get('/v1/auth/users')
@@ -80,34 +58,20 @@ async function fetchData() {
     }
 }
 
-/**
- * Triggers the modal in "Provision" context.
- */
-function openCreate() {
+function openCreate(): void {
     selectedUser.value = null
     isModalOpen.value = true
 }
 
-/**
- * Triggers the modal in "Edit" context, passing the target user.
- */
-function openEdit(user: UserAccount) {
+function openEdit(user: UserAccount): void {
     selectedUser.value = user
     isModalOpen.value = true
 }
 
-/**
- * Fired by the child modal upon a successful POST/PUT to Laravel.
- * Closes modal, flashes success toast, and dynamically updates the table.
- */
-async function onModalSuccess(message: string) {
+async function onModalSuccess(message: string): Promise<void> {
     isModalOpen.value = false
-    
-    // Trigger the notification
     successMessage.value = message
     setTimeout(() => { successMessage.value = '' }, 3000)
-
-    // Sync UI with database
     await fetchData()
 }
 
@@ -115,73 +79,111 @@ onMounted(() => fetchData())
 </script>
 
 <template>
-    <div class="max-w-7xl mx-auto p-6">
-        <div class="flex justify-between items-center mb-8">
-            <div>
-                <h1 class="font-serif text-3xl text-neutral-900">Account Management</h1>
-                <p class="font-sans text-neutral-500 mt-1">Provision and manage platform access.</p>
-            </div>
-            <button 
-                @click="openCreate"
-                class="h-[38px] px-4 text-sm font-sans rounded-[6px] bg-[#8B1A1A] text-white hover:bg-[#7a0002] transition-colors shadow-sm"
-            >
-                + Provision Account
-            </button>
-        </div>
+    <div class="max-w-7xl mx-auto pb-10">
 
-        <div class="flex gap-4 mb-6 bg-white p-4 rounded-card border border-neutral-200 shadow-sm">
-            <div class="flex-1">
-                <TextInput v-model="searchQuery" label="Search Accounts" placeholder="Search by name or email..." />
+        <!-- Page header -->
+        <header class="mb-8">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-2">
+                        Administration
+                    </p>
+                    <h1 class="font-serif text-[36px] text-[#1A0000] leading-tight">Account Management</h1>
+                    <p class="font-sans text-[14px] text-[#888888] mt-1">Provision and manage platform access.</p>
+                </div>
+                <button
+                    type="button"
+                    class="h-9.5 px-4 font-sans text-[13px] font-medium rounded-[6px] bg-[#940002] text-white hover:bg-[#7a0002] transition-colors"
+                    @click="openCreate"
+                >
+                    + Provision Account
+                </button>
             </div>
-            <div class="w-64">
+            <hr class="border-[#C9BDB8] mt-4" />
+        </header>
+
+        <!-- Filters -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-6 bg-white p-4 rounded-[10px] border border-[#C9BDB8]">
+            <div class="flex-1">
+                <TextInput v-model="searchQuery" label="Search Accounts" placeholder="Search by name or email…" />
+            </div>
+            <div class="w-full sm:w-64">
                 <SelectInput v-model="roleFilter" label="Filter by Role" :options="roleOptions" placeholder="All Roles" />
             </div>
         </div>
 
-        <div class="bg-white rounded-card border border-neutral-200 shadow-sm overflow-hidden">
+        <!-- Table -->
+        <div class="bg-white rounded-[10px] border border-[#C9BDB8] overflow-hidden">
             <table class="w-full text-left font-sans">
-                <thead class="bg-neutral-50 border-b border-neutral-200 text-xs uppercase tracking-wider text-neutral-500">
+                <thead class="bg-[#F5EDEA]/50 border-b border-[#C9BDB8]">
                     <tr>
-                        <th class="px-6 py-4 font-medium">Name</th>
-                        <th class="px-6 py-4 font-medium">Email</th>
-                        <th class="px-6 py-4 font-medium">Role</th>
-                        <th class="px-6 py-4 font-medium text-right">Actions</th>
+                        <th class="px-6 py-3 text-[11px] font-normal text-[#888888] tracking-[1.5px] uppercase">Name</th>
+                        <th class="px-6 py-3 text-[11px] font-normal text-[#888888] tracking-[1.5px] uppercase">Email</th>
+                        <th class="px-6 py-3 text-[11px] font-normal text-[#888888] tracking-[1.5px] uppercase">Role</th>
+                        <th class="px-6 py-3 text-[11px] font-normal text-[#888888] tracking-[1.5px] uppercase text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-neutral-100">
-                    <tr v-if="isLoading">
-                        <td colspan="4" class="px-6 py-8 text-center text-neutral-400">Loading accounts...</td>
-                    </tr>
+                <tbody>
+                    <!-- Loading skeleton -->
+                    <template v-if="isLoading">
+                        <tr v-for="n in 6" :key="n" class="border-b border-[#E6DDD4] animate-pulse">
+                            <td class="px-6 py-4"><div class="h-3.5 w-32 bg-[#E6DDD4] rounded" /></td>
+                            <td class="px-6 py-4"><div class="h-3.5 w-44 bg-[#E6DDD4] rounded" /></td>
+                            <td class="px-6 py-4"><div class="h-5 w-24 bg-[#E6DDD4] rounded-full" /></td>
+                            <td class="px-6 py-4"><div class="h-3.5 w-10 ml-auto bg-[#E6DDD4] rounded" /></td>
+                        </tr>
+                    </template>
+
+                    <!-- Empty -->
                     <tr v-else-if="filteredUsers.length === 0">
-                        <td colspan="4" class="px-6 py-8 text-center text-neutral-400">No accounts found.</td>
+                        <td colspan="4" class="px-6 py-16 text-center">
+                            <p class="font-serif text-[20px] text-[#1A0000] mb-1">No accounts found</p>
+                            <p class="font-sans text-[14px] text-[#888888]">Try adjusting your search or filter.</p>
+                        </td>
                     </tr>
-                    <tr v-else v-for="user in filteredUsers" :key="user.id" class="hover:bg-neutral-50 transition-colors">
-                        <td class="px-6 py-4 text-sm text-neutral-900 font-medium">{{ user.name }}</td>
-                        <td class="px-6 py-4 text-sm text-neutral-500">{{ user.email }}</td>
+
+                    <!-- Rows -->
+                    <tr
+                        v-else
+                        v-for="user in filteredUsers"
+                        :key="user.id"
+                        class="border-b border-[#E6DDD4] last:border-b-0 hover:bg-[#FAFAFA] transition-colors"
+                    >
+                        <td class="px-6 py-4 text-[14px] font-medium text-[#1A0000]">{{ user.name }}</td>
+                        <td class="px-6 py-4 text-[14px] text-[#666666]">{{ user.email }}</td>
                         <td class="px-6 py-4"><RoleBadge :role="user.role" /></td>
                         <td class="px-6 py-4 text-right">
-                            <button @click="openEdit(user)" class="text-sm font-medium text-[#8B1A1A] hover:underline">Edit</button>
+                            <button
+                                type="button"
+                                class="text-[13px] font-medium text-[#940002] hover:underline"
+                                @click="openEdit(user)"
+                            >
+                                Edit
+                            </button>
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        <AccountFormModal 
-            :is-open="isModalOpen" 
-            :edit-user="selectedUser" 
-            :cohorts="cohorts" 
-            @close="isModalOpen = false" 
-            @success="onModalSuccess" 
+        <AccountFormModal
+            :is-open="isModalOpen"
+            :edit-user="selectedUser"
+            :cohorts="cohorts"
+            @close="isModalOpen = false"
+            @success="onModalSuccess"
         />
 
         <Teleport to="body">
             <Transition name="toast">
-                <div v-if="successMessage" class="fixed top-6 right-6 z-[200] flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-card shadow-lg">
-                    <svg class="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div
+                    v-if="successMessage"
+                    class="fixed top-6 right-6 z-200 flex items-center gap-3 bg-white border border-[#C9BDB8] px-4 py-3 rounded-[10px]"
+                >
+                    <svg class="w-5 h-5 text-[#2D6A4F] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
-                    <p class="font-sans font-medium text-sm">{{ successMessage }}</p>
+                    <p class="font-sans font-medium text-[14px] text-[#1A0000]">{{ successMessage }}</p>
                 </div>
             </Transition>
         </Teleport>
@@ -190,7 +192,7 @@ onMounted(() => fetchData())
 
 <style scoped>
 .toast-enter-active,
-.toast-leave-active { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-.toast-enter-from { opacity: 0; transform: translateY(-10px) scale(0.95); }
-.toast-leave-to { opacity: 0; transform: translateY(-10px) scale(0.95); }
+.toast-leave-active { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+.toast-enter-from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+.toast-leave-to { opacity: 0; transform: translateY(-8px) scale(0.97); }
 </style>

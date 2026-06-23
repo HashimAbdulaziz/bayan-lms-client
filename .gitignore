@@ -24,7 +24,10 @@ coverage
 *.sln
 *.sw?
 .env
+.env.*
 
+CLAUDE.md
+docs/backend-contract/
 
 *.tsbuildinfo
 

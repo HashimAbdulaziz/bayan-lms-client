@@ -79,9 +79,23 @@ const groupedGrades = computed(() => {
     >
       <!-- Header -->
       <div class="px-6 pt-6 pb-4 relative">
-        <button 
+        <!-- Back arrow when opened from a list panel, close button otherwise -->
+        <button
+          v-if="cohortStore.openedFromPanel"
+          @click="cohortStore.closeStudentProfile"
+          class="absolute top-6 left-6 flex items-center gap-1.5 text-[#888888] hover:text-[#000000] transition-colors"
+          aria-label="Back to list"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="font-sans text-[13px]">Back</span>
+        </button>
+        <button
+          v-else
           @click="cohortStore.closeStudentProfile"
           class="absolute top-6 right-6 text-[24px] leading-none text-[#888888] hover:text-[#000000] transition-colors"
+          aria-label="Close"
         >
           &times;
         </button>

@@ -9,7 +9,7 @@ const sidebarOpen = ref<boolean>(true)
 </script>
 
 <template>
-  <div class="min-h-screen bg-brand-surface flex flex-col">
+  <div class="min-h-screen bg-background flex flex-col">
     <AppHeader
       :sidebar-open="sidebarOpen"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
@@ -22,7 +22,7 @@ const sidebarOpen = ref<boolean>(true)
         class="flex-1 flex flex-col min-h-[calc(100vh-56px)] transition-all duration-200"
         :class="sidebarOpen ? 'ml-[240px]' : 'ml-0'"
       >
-        <div class="flex-1 p-8 max-w-content mx-auto w-full">
+        <div class="flex-1 px-8 py-8 w-full">
           <slot>
             <RouterView />
           </slot>
