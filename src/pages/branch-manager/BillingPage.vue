@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { onMounted, watch, ref } from 'vue'
 import { useBilling } from '@/composables/useBilling'
 import { formatCurrency } from '@/utils/format'
 import BillingChart from '@/components/charts/BillingChart.vue'
@@ -49,8 +49,6 @@ const handleGenerate = () => {
   }
 }
 
-// Instructor Details State
-import { ref } from 'vue'
 const selectedInstructor = ref<BillingEntry | null>(null)
 const isDrawerOpen = ref(false)
 
@@ -62,12 +60,12 @@ const openInstructorDetail = (instructor: BillingEntry) => {
 
 <template>
   <div class="min-h-screen pb-12">
-    <!-- Section 1: Page Header -->
+    <!-- Page Header -->
     <div class="mb-8">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-1">
-            Finance & Billing
+            Finance &amp; Billing
           </p>
           <h1 class="font-serif text-[36px] text-[#1A0000] leading-tight">
             Billing Dashboard
@@ -84,7 +82,7 @@ const openInstructorDetail = (instructor: BillingEntry) => {
           <div class="relative">
             <select
               v-model="selectedCohort"
-              class="w-full h-[40px] rounded-[6px] border border-[#C9BDB8] font-sans text-sm text-[#1A0000] px-3 bg-white focus:border-[#940002] focus:outline-none appearance-none disabled:opacity-50"
+              class="w-full h-10 rounded-[6px] border border-[#C9BDB8] font-sans text-sm text-[#1A0000] px-3 bg-white focus:border-[#940002] focus:outline-none appearance-none disabled:opacity-50"
               :disabled="loadingCohorts"
             >
               <option :value="null" disabled>Select a cohort to view billing</option>
@@ -93,7 +91,7 @@ const openInstructorDetail = (instructor: BillingEntry) => {
                 :key="cohort.id"
                 :value="cohort.id"
               >
-                {{ cohort.name }} — {{ cohort.track.name }} 
+                {{ cohort.name }} — {{ cohort.track.name }}
                 ({{ cohort.status === 'active' ? 'Active' : 'Closed' }})
               </option>
             </select>
@@ -103,10 +101,10 @@ const openInstructorDetail = (instructor: BillingEntry) => {
           </div>
         </div>
       </div>
-      <div class="h-[1px] bg-[#C9BDB8] w-full mt-6"></div>
+      <div class="h-px bg-[#C9BDB8] w-full mt-6" />
     </div>
 
-    <!-- Section 2: No Cohort Selected -->
+    <!-- No Cohort Selected -->
     <div v-if="!selectedCohort" class="flex flex-col items-center justify-center py-24 text-center">
       <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center border border-[#C9BDB8] mb-4">
         <Users class="w-10 h-10 text-[#C9BDB8]" />
@@ -117,8 +115,9 @@ const openInstructorDetail = (instructor: BillingEntry) => {
       </p>
     </div>
 
-    <!-- Section 3: Rollup Not Generated -->
+    <!-- Cohort selected -->
     <template v-else>
+      <!-- Rollup not yet generated -->
       <div v-if="!rollup && !loadingRollup" class="max-w-2xl mx-auto mt-12">
         <div class="bg-[#FEF3C7]/30 border border-[#92400E]/20 rounded-[10px] p-8 text-center">
           <div class="w-16 h-16 bg-[#FEF3C7] rounded-full flex items-center justify-center mx-auto mb-6">
@@ -126,16 +125,16 @@ const openInstructorDetail = (instructor: BillingEntry) => {
           </div>
           <h3 class="font-serif text-[22px] text-[#1A0000] mb-3">Billing not generated yet</h3>
           <p class="font-sans text-[#666666] mb-8 leading-relaxed">
-            No billing rollup has been generated for this cohort. 
+            No billing rollup has been generated for this cohort.
             Calculating billing will process all delivered sessions and instructor hourly rates.
           </p>
           <button
             @click="handleGenerate"
             :disabled="generating"
-            class="px-8 h-[44px] bg-[#940002] text-[#E6DDD4] rounded-[6px] font-sans font-medium flex items-center justify-center mx-auto hover:bg-[#7a0002] transition-colors disabled:opacity-50"
+            class="px-8 h-11 bg-[#940002] text-white rounded-[6px] font-sans font-medium flex items-center justify-center mx-auto hover:bg-[#7a0002] transition-colors disabled:opacity-50"
           >
             <RefreshCw v-if="generating" class="w-4 h-4 mr-2 animate-spin" />
-            {{ generating ? 'Calculating...' : 'Generate Billing Rollup' }}
+            {{ generating ? 'Calculating…' : 'Generate Billing Rollup' }}
           </button>
           <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mt-6">
             Last generated: Never
@@ -143,15 +142,15 @@ const openInstructorDetail = (instructor: BillingEntry) => {
         </div>
       </div>
 
-      <!-- Loading State -->
+      <!-- Loading -->
       <div v-else-if="loadingRollup" class="py-24 text-center">
         <RefreshCw class="w-8 h-8 text-[#940002] animate-spin mx-auto mb-4" />
-        <p class="font-sans text-[#666666]">Fetching billing data...</p>
+        <p class="font-sans text-[#666666]">Fetching billing data…</p>
       </div>
 
-      <!-- Section 4: Data Explorer -->
-      <div v-else-if="rollup" class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        
+      <!-- Data explorer -->
+      <div v-else-if="rollup" class="space-y-8">
+
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div class="bg-white border border-[#C9BDB8] rounded-[10px] p-6">
@@ -201,19 +200,17 @@ const openInstructorDetail = (instructor: BillingEntry) => {
 
         <!-- Main Content -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+
           <!-- Left Column: Tables -->
           <div class="lg:col-span-8 space-y-8">
-            
-            <!-- Internal Table -->
+
+            <!-- Internal Instructors Table -->
             <div class="bg-white border border-[#C9BDB8] rounded-[10px] overflow-hidden">
-              <div class="p-6 border-b border-[#C9BDB8] flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <h3 class="font-serif text-[20px] text-[#1A0000]">Internal Instructors</h3>
-                  <span class="px-2 py-0.5 bg-[#940002] text-[#E6DDD4] rounded-[4px] text-[11px] font-medium">
-                    {{ internalEntries.length }}
-                  </span>
-                </div>
+              <div class="p-6 border-b border-[#C9BDB8] flex items-center gap-3">
+                <h3 class="font-serif text-[20px] text-[#1A0000]">Internal Instructors</h3>
+                <span class="px-2 py-0.5 bg-[#940002] text-white rounded-lg text-[11px] font-medium">
+                  {{ internalEntries.length }}
+                </span>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -228,8 +225,8 @@ const openInstructorDetail = (instructor: BillingEntry) => {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-[#C9BDB8]">
-                    <tr 
-                      v-for="entry in internalEntries" 
+                    <tr
+                      v-for="entry in internalEntries"
                       :key="entry.name"
                       class="hover:bg-[#F5EDEA] transition-colors cursor-pointer group"
                       @click="openInstructorDetail(entry)"
@@ -264,15 +261,13 @@ const openInstructorDetail = (instructor: BillingEntry) => {
               </div>
             </div>
 
-            <!-- External Table -->
+            <!-- External Instructors Table -->
             <div class="bg-white border border-[#C9BDB8] rounded-[10px] overflow-hidden">
-              <div class="p-6 border-b border-[#C9BDB8] flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <h3 class="font-serif text-[20px] text-[#1A0000]">External Instructors</h3>
-                  <span class="px-2 py-0.5 border border-[#C9BDB8] text-[#666666] rounded-[4px] text-[11px] font-medium">
-                    {{ externalEntries.length }}
-                  </span>
-                </div>
+              <div class="p-6 border-b border-[#C9BDB8] flex items-center gap-3">
+                <h3 class="font-serif text-[20px] text-[#1A0000]">External Instructors</h3>
+                <span class="px-2 py-0.5 border border-[#C9BDB8] text-[#666666] rounded-lg text-[11px] font-medium">
+                  {{ externalEntries.length }}
+                </span>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -285,8 +280,8 @@ const openInstructorDetail = (instructor: BillingEntry) => {
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-[#C9BDB8]">
-                    <tr 
-                      v-for="entry in externalEntries" 
+                    <tr
+                      v-for="entry in externalEntries"
                       :key="entry.name"
                       class="hover:bg-[#F5EDEA] transition-colors cursor-pointer group"
                       @click="openInstructorDetail(entry)"
@@ -319,8 +314,8 @@ const openInstructorDetail = (instructor: BillingEntry) => {
               </div>
             </div>
 
-            <!-- Grand Total Section -->
-            <div class="bg-[#1A0000] text-[#E6DDD4] rounded-[10px] p-8 shadow-xl">
+            <!-- Grand Total -->
+            <div class="bg-[#1A0000] text-[#E6DDD4] rounded-[10px] p-8">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8 pb-8 border-b border-white/10">
                 <div>
                   <p class="text-[11px] text-white/50 tracking-[1.5px] uppercase mb-2">Total Internal</p>
@@ -331,14 +326,14 @@ const openInstructorDetail = (instructor: BillingEntry) => {
                   <p class="text-[20px] font-sans font-medium">{{ formatCurrency(externalTotal) }}</p>
                 </div>
                 <div class="md:text-right">
-                  <p class="text-[11px] text-[#940002] bg-[#E6DDD4] px-2 py-0.5 rounded-[4px] inline-block tracking-[1.5px] uppercase mb-2 font-semibold">Grand Total</p>
+                  <p class="text-[11px] text-[#940002] bg-[#E6DDD4] px-2 py-0.5 rounded-lg inline-block tracking-[1.5px] uppercase mb-2 font-semibold">Grand Total</p>
                   <p class="text-[32px] font-serif leading-none">{{ formatCurrency(rollup.total_cost) }}</p>
                 </div>
               </div>
               <div class="flex flex-col md:flex-row justify-between gap-4 text-white/70 font-sans text-sm">
                 <div class="flex items-center gap-6">
                   <span>Enrolled Students: <b class="text-white ml-1">{{ rollup.students_count }}</b></span>
-                  <div class="w-[1px] h-4 bg-white/20"></div>
+                  <div class="w-px h-4 bg-white/20" />
                   <span>Cost per Student: <b class="text-white ml-1">{{ formatCurrency(rollup.cost_per_student) }}</b></span>
                 </div>
                 <div class="flex items-center gap-2 text-white/40">
@@ -351,30 +346,28 @@ const openInstructorDetail = (instructor: BillingEntry) => {
 
           <!-- Right Column: Chart & Meta -->
           <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-8">
-            <!-- Chart Card -->
             <div class="bg-white border border-[#C9BDB8] rounded-[10px] p-6 text-center">
               <h3 class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-8 text-left">Cost Distribution</h3>
               <div class="mb-8">
-                <BillingChart 
-                  :data="chartData" 
+                <BillingChart
+                  :data="chartData"
                   :total-amount="formatCurrency(rollup.total_cost)"
                 />
               </div>
-              
               <div class="space-y-3">
                 <div class="flex items-center justify-between text-sm">
                   <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full bg-[#8B1A1A]"></div>
+                    <div class="w-3 h-3 rounded-full bg-[#8B1A1A]" />
                     <span class="text-[#666666]">Internal</span>
                   </div>
                   <span class="text-[#1A0000] font-medium">
-                    {{ formatCurrency(internalTotal) }} 
+                    {{ formatCurrency(internalTotal) }}
                     <span class="text-xs text-[#888888] ml-1">({{ Math.round((internalTotal / rollup.total_cost) * 100) }}%)</span>
                   </span>
                 </div>
                 <div class="flex items-center justify-between text-sm">
                   <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full bg-[#3B82F6]"></div>
+                    <div class="w-3 h-3 rounded-full bg-[#C9BDB8]" />
                     <span class="text-[#666666]">External</span>
                   </div>
                   <span class="text-[#1A0000] font-medium">
@@ -385,17 +378,16 @@ const openInstructorDetail = (instructor: BillingEntry) => {
               </div>
             </div>
 
-            <!-- Meta Card -->
             <div class="bg-white border border-[#C9BDB8] rounded-[10px] p-6 space-y-6">
               <div class="space-y-4">
                 <div class="flex justify-between items-start">
                   <span class="text-[11px] text-[#888888] tracking-[1.5px] uppercase">Rollup Details</span>
-                  <div class="px-2 py-0.5 bg-[#D1FAE5] text-[#2D6A4F] rounded-[4px] text-[10px] font-semibold uppercase">Generated</div>
+                  <div class="px-2 py-0.5 bg-[#D1FAE5] text-[#2D6A4F] rounded-lg text-[10px] font-semibold uppercase">Generated</div>
                 </div>
                 <div class="space-y-3">
                   <div class="flex items-center gap-2 text-sm">
                     <Clock class="w-4 h-4 text-[#888888]" />
-                    <span class="text-[#666666]">Jun 12, 2026 at 02:58</span>
+                    <span class="text-[#666666]">{{ new Date(rollup.generated_at).toLocaleString() }}</span>
                   </div>
                   <div class="flex items-center gap-2 text-sm">
                     <GraduationCap class="w-4 h-4 text-[#888888]" />
@@ -403,12 +395,11 @@ const openInstructorDetail = (instructor: BillingEntry) => {
                   </div>
                 </div>
               </div>
-
               <div class="pt-6 border-t border-[#C9BDB8]">
                 <button
                   @click="handleGenerate"
                   :disabled="generating"
-                  class="w-full h-[40px] border border-[#940002] text-[#940002] rounded-[6px] font-sans text-sm font-medium flex items-center justify-center hover:bg-[#F5EDEA] transition-colors disabled:opacity-50"
+                  class="w-full h-10 border border-[#940002] text-[#940002] rounded-[6px] font-sans text-sm font-medium flex items-center justify-center hover:bg-[#F5EDEA] transition-colors disabled:opacity-50"
                   title="Regenerate to include latest session data"
                 >
                   <RefreshCw v-if="generating" class="w-4 h-4 mr-2 animate-spin" />
@@ -422,122 +413,144 @@ const openInstructorDetail = (instructor: BillingEntry) => {
       </div>
     </template>
 
-    <!-- Instructor Detail Drawer Overlay -->
-    <div 
-      v-if="isDrawerOpen" 
-      class="fixed inset-0 bg-[#111111]/30 backdrop-blur-sm z-50 flex justify-end transition-opacity"
-      @click="isDrawerOpen = false"
-    >
-      <div 
-        class="w-full max-w-[500px] h-full bg-[#E6DDD4] shadow-2xl animate-in slide-in-from-right duration-300 flex flex-col"
-        @click.stop
-      >
-        <!-- Drawer Header -->
-        <div class="bg-white p-8 border-b border-[#C9BDB8]">
-          <div class="flex justify-between items-start mb-6">
-            <button @click="isDrawerOpen = false" class="text-[#888888] hover:text-[#1A0000] p-1 -ml-2">
-              <ChevronRight class="w-6 h-6 rotate-180" />
-            </button>
-            <div class="px-3 py-1 bg-[#F5EDEA] text-[#666666] rounded-[4px] text-[11px] font-bold uppercase tracking-widest leading-none">
-              Instructor Profile
+    <!-- Instructor Detail Drawer -->
+    <Teleport to="body">
+      <Transition name="drawer-backdrop">
+        <div
+          v-if="isDrawerOpen"
+          class="fixed inset-0 bg-[#111111]/30 z-50"
+          @click="isDrawerOpen = false"
+        />
+      </Transition>
+      <Transition name="drawer-panel">
+        <div
+          v-if="isDrawerOpen"
+          class="fixed inset-y-0 right-0 w-full max-w-125 z-50 bg-white flex flex-col"
+          @click.stop
+        >
+          <!-- Drawer Header -->
+          <div class="bg-white p-8 border-b border-[#C9BDB8]">
+            <div class="flex justify-between items-start mb-6">
+              <button
+                type="button"
+                class="text-[#888888] hover:text-[#1A0000] p-1 -ml-2 transition-colors"
+                @click="isDrawerOpen = false"
+              >
+                <ChevronRight class="w-6 h-6 rotate-180" />
+              </button>
+              <div class="px-3 py-1 bg-[#F5EDEA] text-[#666666] rounded-lg text-[11px] font-bold uppercase tracking-widest leading-none">
+                Instructor Profile
+              </div>
+            </div>
+
+            <h2 class="font-serif text-[32px] text-[#1A0000] leading-tight mb-2">
+              {{ selectedInstructor?.name }}
+            </h2>
+            <div class="flex items-center gap-2 mb-6">
+              <span
+                class="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider"
+                :class="selectedInstructor?.compensation_type === 'internal'
+                  ? 'bg-[#940002] text-white'
+                  : 'border border-[#C9BDB8] text-[#666666]'"
+              >
+                {{ selectedInstructor?.compensation_type }}
+              </span>
+            </div>
+
+            <!-- Compensation formula -->
+            <div class="p-4 bg-[#F5EDEA] rounded-xl border border-[#C9BDB8]">
+              <p class="text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-2">Compensation Formula</p>
+              <p class="font-sans text-sm text-[#1A0000]">
+                <template v-if="selectedInstructor?.compensation_type === 'internal'">
+                  {{ formatCurrency(selectedInstructor.fixed_salary) }} (Salary) +
+                  ({{ selectedInstructor.delivered_hours }} hrs × {{ selectedInstructor.hourly_rate }} EGP/h) =
+                  <b>{{ formatCurrency(selectedInstructor.total_amount) }}</b>
+                </template>
+                <template v-else-if="selectedInstructor">
+                  {{ selectedInstructor.delivered_hours }} hrs × {{ selectedInstructor.hourly_rate }} EGP/h =
+                  <b>{{ formatCurrency(selectedInstructor.total_amount) }}</b>
+                </template>
+              </p>
             </div>
           </div>
 
-          <h2 class="font-serif text-[32px] text-[#1A0000] leading-tight mb-2">
-            {{ selectedInstructor?.name }}
-          </h2>
-          <div class="flex items-center gap-2 mb-6">
-            <span 
-              class="px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider"
-              :class="selectedInstructor?.compensation_type === 'internal' 
-                ? 'bg-[#940002] text-[#E6DDD4]' 
-                : 'border border-[#C9BDB8] text-[#666666]'"
+          <!-- Drawer Body: billing breakdown from BillingEntry fields -->
+          <div class="flex-1 overflow-y-auto p-8">
+            <div class="space-y-4">
+              <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-4">Billing Summary</p>
+
+              <div class="bg-[#F5EDEA] rounded-[10px] border border-[#C9BDB8] divide-y divide-[#C9BDB8]">
+                <div class="flex justify-between items-center px-4 py-3">
+                  <span class="font-sans text-[13px] text-[#666666]">Delivered Hours</span>
+                  <span class="font-sans text-[14px] font-medium text-[#1A0000] tabular-nums">
+                    {{ selectedInstructor?.delivered_hours }} hrs
+                  </span>
+                </div>
+                <div class="flex justify-between items-center px-4 py-3">
+                  <span class="font-sans text-[13px] text-[#666666]">Hourly Rate</span>
+                  <span class="font-sans text-[14px] font-medium text-[#1A0000] tabular-nums">
+                    {{ selectedInstructor?.hourly_rate }} EGP/h
+                  </span>
+                </div>
+                <div
+                  v-if="selectedInstructor?.compensation_type === 'internal'"
+                  class="flex justify-between items-center px-4 py-3"
+                >
+                  <span class="font-sans text-[13px] text-[#666666]">Fixed Salary</span>
+                  <span class="font-sans text-[14px] font-medium text-[#1A0000] tabular-nums">
+                    {{ formatCurrency(selectedInstructor.fixed_salary) }}
+                  </span>
+                </div>
+                <div
+                  v-if="selectedInstructor?.compensation_type === 'internal'"
+                  class="flex justify-between items-center px-4 py-3"
+                >
+                  <span class="font-sans text-[13px] text-[#666666]">Hourly Component</span>
+                  <span class="font-sans text-[14px] font-medium text-[#1A0000] tabular-nums">
+                    {{ formatCurrency(selectedInstructor.hourly_component) }}
+                  </span>
+                </div>
+                <div class="flex justify-between items-center px-4 py-3 bg-white rounded-b-[10px]">
+                  <span class="font-sans text-[13px] font-semibold text-[#1A0000]">Total Amount</span>
+                  <span class="font-sans text-[16px] font-semibold text-[#940002] tabular-nums">
+                    {{ formatCurrency(selectedInstructor?.total_amount ?? 0) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Drawer Footer -->
+          <div class="p-8 bg-white border-t border-[#C9BDB8]">
+            <button
+              type="button"
+              @click="isDrawerOpen = false"
+              class="w-full h-10 bg-[#940002] text-white rounded-[6px] font-sans font-medium transition-colors hover:bg-[#7a0002]"
             >
-              {{ selectedInstructor?.compensation_type }}
-            </span>
-          </div>
-
-          <div class="p-4 bg-[#F5EDEA] rounded-[8px] border border-[#C9BDB8]">
-            <p class="text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-1">Compensation Formula</p>
-            <p class="font-sans text-sm text-[#1A0000]">
-              <template v-if="selectedInstructor?.compensation_type === 'internal'">
-                {{ formatCurrency(selectedInstructor.fixed_salary) }} (Salary) + 
-                ({{ selectedInstructor.delivered_hours }} hrs × {{ selectedInstructor.hourly_rate }} EGP/h) = 
-                <b>{{ formatCurrency(selectedInstructor.total_amount) }}</b>
-              </template>
-              <template v-else-if="selectedInstructor">
-                {{ selectedInstructor.delivered_hours }} hrs × {{ selectedInstructor.hourly_rate }} EGP/h = 
-                <b>{{ formatCurrency(selectedInstructor.total_amount) }}</b>
-              </template>
-            </p>
+              Close
+            </button>
           </div>
         </div>
-
-        <!-- Drawer Content -->
-        <div class="flex-1 overflow-y-auto p-8 space-y-8">
-          <div>
-            <h3 class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-4">Delivered Sessions</h3>
-            <div class="bg-white border border-[#C9BDB8] rounded-[10px] overflow-hidden">
-              <table class="w-full text-left">
-                <thead class="bg-[#F5EDEA] border-b border-[#C9BDB8]">
-                  <tr>
-                    <th class="p-3 text-[10px] text-[#888888] uppercase tracking-wider">Date</th>
-                    <th class="p-3 text-[10px] text-[#888888] uppercase tracking-wider">Type</th>
-                    <th class="p-3 text-[10px] text-[#888888] uppercase tracking-wider text-center">Hrs</th>
-                    <th class="p-3 text-[10px] text-[#888888] uppercase tracking-wider text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-[#C9BDB8]">
-                  <!-- Mock data until API is fully wired -->
-                  <tr v-for="i in 5" :key="i" class="text-sm">
-                    <td class="p-3 text-[#1A0000]">Jan {{ i + 5 }}, 2026</td>
-                    <td class="p-3 text-[#666666]">Lab / Workshop</td>
-                    <td class="p-3 text-[#666666] text-center">3h</td>
-                    <td class="p-3 text-right">
-                      <span class="px-2 py-0.5 bg-[#D1FAE5] text-[#2D6A4F] rounded-[4px] text-[10px] font-semibold uppercase">Delivered</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Drawer Footer -->
-        <div class="p-8 bg-white border-top border-[#C9BDB8]">
-          <button 
-            @click="isDrawerOpen = false"
-            class="w-full h-[40px] bg-[#940002] text-[#E6DDD4] rounded-[6px] font-sans font-medium transition-colors hover:bg-[#7a0002]"
-          >
-            Close Detail
-          </button>
-        </div>
-      </div>
-    </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <style scoped>
-/* Tabular numbers for consistency */
 td, p, span {
   font-variant-numeric: tabular-nums;
 }
 
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
+.drawer-backdrop-enter-active,
+.drawer-backdrop-leave-active { transition: opacity 0.3s ease; }
+.drawer-backdrop-enter-from,
+.drawer-backdrop-leave-to { opacity: 0; }
 
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+.drawer-panel-enter-active,
+.drawer-panel-leave-active { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.drawer-panel-enter-from,
+.drawer-panel-leave-to { transform: translateX(100%); }
 
-/* Scrollbar styling */
-.overflow-y-auto::-webkit-scrollbar {
-  width: 6px;
-}
-.overflow-y-auto::-webkit-scrollbar-thumb {
-  background-color: #C9BDB8;
-  border-radius: 3px;
-}
+.overflow-y-auto::-webkit-scrollbar { width: 6px; }
+.overflow-y-auto::-webkit-scrollbar-thumb { background-color: #C9BDB8; border-radius: 3px; }
 </style>

@@ -53,8 +53,10 @@ const config: Config = {
  
       // ─── Typography ──────────────────────────────────────────────
       fontFamily: {
-        serif:  ['"DM Serif Display"', 'Georgia', 'serif'],   // H1, H2, grand totals, key headings
-        sans:   ['"DM Sans"', 'system-ui', 'sans-serif'],     // all UI text, body, labels
+        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'], // headings, nav labels, prominent UI
+        sans:    ['"Inter"', 'system-ui', 'sans-serif'],              // body text, labels, secondary UI
+        mono:    ['"DM Mono"', 'Courier New', 'monospace'],           // code, data values
+        serif:   ['"Plus Jakarta Sans"', 'Georgia', 'serif'],         // legacy brand marks using font-serif
       },
  
       fontSize: {

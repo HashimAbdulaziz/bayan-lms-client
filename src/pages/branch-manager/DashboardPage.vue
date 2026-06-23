@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
+import { onMounted, onUnmounted, computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCohortStore } from '@/stores/cohort.store'
@@ -15,6 +15,8 @@ const {
     loading,
     error,
     branchSummary,
+    tracks,
+    allStudents,
     activeTracksCount,
     pendingBillingHours,
     trackPerformance,
@@ -31,6 +33,69 @@ const greeting = computed(() => {
     return `${salutation}, ${authStore.user?.name ?? 'Manager'}`
 })
 
+// ── Panel state ──────────────────────────────────────────────
+type PanelType = 'tracks' | 'students' | 'at-risk'
+
+const activePanel = ref<PanelType | null>(null)
+const panelSearch = ref('')
+
+const activeTracks = computed(() => tracks.value.filter(t => t.active_cohort !== null))
+
+const filteredStudents = computed(() => {
+    const q = panelSearch.value.toLowerCase().trim()
+    if (!q) return allStudents.value
+    return allStudents.value.filter(s =>
+        s.name.toLowerCase().includes(q) || s.cohort_name.toLowerCase().includes(q),
+    )
+})
+
+const filteredAtRisk = computed(() => {
+    const q = panelSearch.value.toLowerCase().trim()
+    if (!q) return atRiskStudents.value
+    return atRiskStudents.value.filter(s =>
+        s.name.toLowerCase().includes(q) || s.cohort_name.toLowerCase().includes(q),
+    )
+})
+
+const panelTitle = computed((): string => {
+    if (activePanel.value === 'tracks') return 'Active Tracks'
+    if (activePanel.value === 'students') return 'Enrolled Students'
+    if (activePanel.value === 'at-risk') return 'At-Risk Students'
+    return ''
+})
+
+const panelSubtitle = computed((): string => {
+    if (activePanel.value === 'tracks') {
+        const n = activeTracks.value.length
+        return `${n} track${n !== 1 ? 's' : ''} currently running`
+    }
+    if (activePanel.value === 'students') {
+        const n = allStudents.value.length
+        const c = branchSummary.value.cohortCount
+        return `${n} student${n !== 1 ? 's' : ''} across ${c} cohort${c !== 1 ? 's' : ''}`
+    }
+    if (activePanel.value === 'at-risk') {
+        const n = atRiskStudents.value.length
+        return `${n} student${n !== 1 ? 's' : ''} need attention`
+    }
+    return ''
+})
+
+function openPanel(type: PanelType): void {
+    panelSearch.value = ''
+    activePanel.value = type
+}
+
+function closePanel(): void {
+    activePanel.value = null
+    panelSearch.value = ''
+}
+
+function formatMonthYear(dateStr: string): string {
+    if (!dateStr) return '—'
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+}
+
 function attendanceColor(rate: number): string {
     if (rate >= 85) return 'text-[#2D6A4F]'
     if (rate >= 70) return 'text-[#92400E]'
@@ -41,7 +106,24 @@ function openStudentProfile(studentId: number, studentName: string, cohortName: 
     cohortStore.openStudentProfile(studentId, studentName, cohortName, '—')
 }
 
-onMounted(() => fetchDashboard())
+function viewStudent(studentId: number, name: string, cohortName: string): void {
+    // Keep the panel open — StudentProfile slides in on top (z-101 > z-86)
+    // Closing StudentProfile via the back arrow returns to the panel automatically
+    cohortStore.openStudentProfile(studentId, name, cohortName, '—', true)
+}
+
+function handleKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && activePanel.value) closePanel()
+}
+
+onMounted(() => {
+    fetchDashboard()
+    document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+    document.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <template>
@@ -82,35 +164,79 @@ onMounted(() => fetchDashboard())
         </div>
 
         <template v-else-if="!error">
+            <!-- ── Stat cards ──────────────────────────────────── -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                <div class="bg-white rounded-[10px] border border-[#C9BDB8] p-6">
+
+                <!-- Active Tracks -->
+                <button
+                    type="button"
+                    class="bg-white rounded-[10px] border border-[#C9BDB8] p-6 text-left w-full group hover:border-[#940002] hover:bg-[#FFFBFB] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#940002]"
+                    @click="openPanel('tracks')"
+                >
                     <p class="font-sans text-[32px] font-medium text-[#1A0000] tabular-nums leading-none">
                         {{ activeTracksCount }}
                     </p>
-                    <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mt-2">Active tracks</p>
-                </div>
-                <div class="bg-white rounded-[10px] border border-[#C9BDB8] p-6">
+                    <div class="flex items-center justify-between mt-2">
+                        <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase">Active tracks</p>
+                        <span class="font-sans text-[11px] text-[#940002] opacity-0 group-hover:opacity-100 transition-opacity duration-150 select-none">
+                            View →
+                        </span>
+                    </div>
+                </button>
+
+                <!-- Enrolled Students -->
+                <button
+                    type="button"
+                    class="bg-white rounded-[10px] border border-[#C9BDB8] p-6 text-left w-full group hover:border-[#940002] hover:bg-[#FFFBFB] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#940002]"
+                    @click="openPanel('students')"
+                >
                     <p class="font-sans text-[32px] font-medium text-[#1A0000] tabular-nums leading-none">
                         {{ branchSummary.totalStudents }}
                     </p>
-                    <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mt-2">Enrolled students</p>
-                </div>
-                <div class="bg-white rounded-[10px] border border-[#C9BDB8] p-6">
-                    <p
-                        class="font-sans text-[32px] font-medium tabular-nums leading-none text-[#92400E]"
-                    >
+                    <div class="flex items-center justify-between mt-2">
+                        <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase">Enrolled students</p>
+                        <span class="font-sans text-[11px] text-[#940002] opacity-0 group-hover:opacity-100 transition-opacity duration-150 select-none">
+                            View →
+                        </span>
+                    </div>
+                </button>
+
+                <!-- At-Risk Students -->
+                <button
+                    type="button"
+                    class="bg-white rounded-[10px] border border-[#C9BDB8] p-6 text-left w-full group hover:border-[#940002] hover:bg-[#FFFBFB] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#940002]"
+                    @click="openPanel('at-risk')"
+                >
+                    <p class="font-sans text-[32px] font-medium tabular-nums leading-none text-[#92400E]">
                         {{ branchSummary.totalAtRisk }}
                     </p>
-                    <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mt-2">At-risk students</p>
-                </div>
-                <div class="bg-white rounded-[10px] border border-[#C9BDB8] p-6">
+                    <div class="flex items-center justify-between mt-2">
+                        <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase">At-risk students</p>
+                        <span class="font-sans text-[11px] text-[#940002] opacity-0 group-hover:opacity-100 transition-opacity duration-150 select-none">
+                            View →
+                        </span>
+                    </div>
+                </button>
+
+                <!-- Pending Billing Hours → navigate to billing page -->
+                <button
+                    type="button"
+                    class="bg-white rounded-[10px] border border-[#C9BDB8] p-6 text-left w-full group hover:border-[#940002] hover:bg-[#FFFBFB] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#940002]"
+                    @click="router.push({ name: 'branch-manager-billing' })"
+                >
                     <p class="font-sans text-[32px] font-medium text-[#1A0000] tabular-nums leading-none">
                         {{ pendingBillingHours.toFixed(1) }}
                     </p>
-                    <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mt-2">Pending billing hours</p>
-                </div>
+                    <div class="flex items-center justify-between mt-2">
+                        <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase">Pending billing hours</p>
+                        <span class="font-sans text-[11px] text-[#940002] opacity-0 group-hover:opacity-100 transition-opacity duration-150 select-none">
+                            Open →
+                        </span>
+                    </div>
+                </button>
             </div>
 
+            <!-- ── Track performance + At-Risk side-by-side ───── -->
             <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8">
                 <section class="lg:col-span-3 bg-white rounded-[10px] border border-[#C9BDB8] p-6">
                     <p class="font-sans text-[11px] text-[#888888] tracking-[1.5px] uppercase mb-1">Track performance</p>
@@ -167,12 +293,12 @@ onMounted(() => fetchDashboard())
                                 <tr
                                     v-for="student in atRiskStudents.slice(0, 8)"
                                     :key="student.student_id"
-                                    class="border-b border-[#F0EBE6] last:border-b-0 hover:bg-[#FAFAFA] cursor-pointer"
+                                    class="border-b border-[#F0EBE6] last:border-b-0 hover:bg-[#FAFAFA] cursor-pointer transition-colors"
                                     @click="openStudentProfile(student.student_id, student.name, student.cohort_name)"
                                 >
                                     <td class="px-6 py-3.5">
                                         <div class="flex items-center gap-2">
-                                            <span class="w-2 h-2 rounded-full bg-[#D97706]" />
+                                            <span class="w-2 h-2 rounded-full bg-[#D97706] shrink-0" />
                                             <span class="text-[14px] text-[#1A0000]">{{ student.name }}</span>
                                         </div>
                                     </td>
@@ -189,7 +315,7 @@ onMounted(() => fetchDashboard())
                         <button
                             type="button"
                             class="text-[13px] text-[#8B1A1A] hover:underline"
-                            @click="router.push({ name: 'branch-manager-analytics' })"
+                            @click="openPanel('at-risk')"
                         >
                             View all {{ atRiskStudents.length }} students →
                         </button>
@@ -197,6 +323,7 @@ onMounted(() => fetchDashboard())
                 </section>
             </div>
 
+            <!-- ── Billing rollup ──────────────────────────────── -->
             <section class="bg-white rounded-[10px] border border-[#C9BDB8] overflow-hidden">
                 <div class="px-6 py-5 border-b border-[#C9BDB8] flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -282,4 +409,230 @@ onMounted(() => fetchDashboard())
             </section>
         </template>
     </div>
+
+    <!-- ── Quick-view panel (Teleport to body for stacking context) ── -->
+    <Teleport to="body">
+
+        <!-- Backdrop -->
+        <Transition
+            enter-active-class="transition-opacity duration-200"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
+            leave-active-class="transition-opacity duration-150"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+        >
+            <div
+                v-if="activePanel"
+                class="fixed inset-0 z-[85] bg-[#111111]/30"
+                aria-hidden="true"
+                @click="closePanel"
+            />
+        </Transition>
+
+        <!-- Slide-in panel -->
+        <Transition
+            enter-active-class="transition-transform duration-300 ease-out"
+            enter-from-class="translate-x-full"
+            enter-to-class="translate-x-0"
+            leave-active-class="transition-transform duration-200 ease-in"
+            leave-from-class="translate-x-0"
+            leave-to-class="translate-x-full"
+        >
+            <div
+                v-if="activePanel"
+                role="dialog"
+                aria-modal="true"
+                :aria-label="panelTitle"
+                class="fixed inset-y-0 right-0 w-[560px] max-w-[92vw] z-[86] bg-white border-l border-[#C9BDB8] flex flex-col"
+            >
+                <!-- Header -->
+                <div class="px-6 py-5 border-b border-[#C9BDB8] flex items-start justify-between gap-4 shrink-0">
+                    <div>
+                        <h2 class="font-serif text-[22px] text-[#1A0000] leading-tight">{{ panelTitle }}</h2>
+                        <p class="font-sans text-[13px] text-[#888888] mt-0.5">{{ panelSubtitle }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        aria-label="Close panel"
+                        class="mt-0.5 w-8 h-8 flex items-center justify-center rounded-[6px] text-[#888888] hover:text-[#1A0000] hover:bg-[#F0EBE6] transition-colors shrink-0"
+                        @click="closePanel"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Search bar (students & at-risk only) -->
+                <div
+                    v-if="activePanel !== 'tracks'"
+                    class="px-5 py-3 border-b border-[#E6DDD4] shrink-0"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-[#BBBBBB] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                        </svg>
+                        <input
+                            v-model="panelSearch"
+                            type="search"
+                            placeholder="Search by name or cohort…"
+                            class="flex-1 bg-transparent font-sans text-[14px] text-[#1A0000] placeholder:text-[#BBBBBB] outline-none border-none"
+                        />
+                    </div>
+                </div>
+
+                <!-- Scrollable content -->
+                <div class="flex-1 overflow-y-auto">
+
+                    <!-- ── Active Tracks list ── -->
+                    <template v-if="activePanel === 'tracks'">
+                        <div
+                            v-if="activeTracks.length === 0"
+                            class="px-6 py-16 text-center text-[#888888] font-sans text-[14px]"
+                        >
+                            No active tracks at the moment.
+                        </div>
+                        <ul v-else class="divide-y divide-[#F0EBE6]">
+                            <li
+                                v-for="track in activeTracks"
+                                :key="track.id"
+                                class="px-6 py-4"
+                            >
+                                <p class="font-display text-[15px] font-semibold text-[#1A0000]">{{ track.name }}</p>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
+                                    <span class="font-sans text-[12px] text-[#555555]">{{ track.active_cohort!.name }}</span>
+                                    <span class="text-[#C9BDB8]">·</span>
+                                    <span class="font-sans text-[12px] text-[#888888]">
+                                        {{ track.active_cohort!.students_count }} student{{ track.active_cohort!.students_count !== 1 ? 's' : '' }}
+                                    </span>
+                                    <span class="text-[#C9BDB8]">·</span>
+                                    <span class="font-sans text-[12px] text-[#888888]">
+                                        Since {{ formatMonthYear(track.active_cohort!.started_at) }}
+                                    </span>
+                                </div>
+                            </li>
+                        </ul>
+                    </template>
+
+                    <!-- ── Enrolled Students table ── -->
+                    <template v-else-if="activePanel === 'students'">
+                        <div
+                            v-if="filteredStudents.length === 0"
+                            class="px-6 py-16 text-center text-[#888888] font-sans text-[14px]"
+                        >
+                            {{ panelSearch ? 'No students match your search.' : 'No enrolled students found.' }}
+                        </div>
+                        <table v-else class="w-full font-sans border-collapse">
+                            <thead class="sticky top-0 bg-white z-[1] border-b border-[#E6DDD4]">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-[11px] text-[#888888] uppercase tracking-[1.5px]">Student</th>
+                                    <th class="px-6 py-3 text-left text-[11px] text-[#888888] uppercase tracking-[1.5px]">Cohort</th>
+                                    <th class="px-6 py-3 text-right text-[11px] text-[#888888] uppercase tracking-[1.5px]">GPA</th>
+                                    <th class="px-6 py-3 text-right text-[11px] text-[#888888] uppercase tracking-[1.5px]">Attend.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    v-for="student in filteredStudents"
+                                    :key="student.student_id"
+                                    class="border-b border-[#F5F0EC] last:border-b-0 hover:bg-[#FAFAFA] cursor-pointer transition-colors"
+                                    @click="viewStudent(student.student_id, student.name, student.cohort_name)"
+                                >
+                                    <td class="px-6 py-3.5">
+                                        <div class="flex items-center gap-2">
+                                            <span
+                                                v-if="student.is_at_risk"
+                                                class="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0"
+                                            />
+                                            <span class="text-[14px] text-[#1A0000]">{{ student.name }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-3.5 text-[13px] text-[#666666]">{{ student.cohort_name }}</td>
+                                    <td
+                                        class="px-6 py-3.5 text-right text-[14px] tabular-nums"
+                                        :class="student.gpa < 60 ? 'text-[#991B1B]' : 'text-[#1A0000]'"
+                                    >
+                                        {{ student.gpa }}
+                                    </td>
+                                    <td
+                                        class="px-6 py-3.5 text-right text-[13px] tabular-nums"
+                                        :class="attendanceColor(student.attendance_rate)"
+                                    >
+                                        {{ student.attendance_rate }}%
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </template>
+
+                    <!-- ── At-Risk Students table ── -->
+                    <template v-else-if="activePanel === 'at-risk'">
+                        <div
+                            v-if="filteredAtRisk.length === 0"
+                            class="px-6 py-16 text-center text-[#888888] font-sans text-[14px]"
+                        >
+                            {{ panelSearch ? 'No students match your search.' : 'No at-risk students found.' }}
+                        </div>
+                        <table v-else class="w-full font-sans border-collapse">
+                            <thead class="sticky top-0 bg-white z-[1] border-b border-[#E6DDD4]">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-[11px] text-[#888888] uppercase tracking-[1.5px]">Student</th>
+                                    <th class="px-6 py-3 text-left text-[11px] text-[#888888] uppercase tracking-[1.5px]">Cohort</th>
+                                    <th class="px-6 py-3 text-right text-[11px] text-[#888888] uppercase tracking-[1.5px]">GPA</th>
+                                    <th class="px-6 py-3 text-right text-[11px] text-[#888888] uppercase tracking-[1.5px]">Attend.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    v-for="student in filteredAtRisk"
+                                    :key="student.student_id"
+                                    class="border-b border-[#F5F0EC] last:border-b-0 hover:bg-[#FAFAFA] cursor-pointer transition-colors"
+                                    @click="viewStudent(student.student_id, student.name, student.cohort_name)"
+                                >
+                                    <td class="px-6 py-3.5">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0" />
+                                            <span class="text-[14px] text-[#1A0000]">{{ student.name }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-3.5 text-[13px] text-[#666666]">{{ student.cohort_name }}</td>
+                                    <td
+                                        class="px-6 py-3.5 text-right text-[14px] tabular-nums"
+                                        :class="student.gpa < 60 ? 'text-[#991B1B]' : 'text-[#1A0000]'"
+                                    >
+                                        {{ student.gpa }}
+                                    </td>
+                                    <td
+                                        class="px-6 py-3.5 text-right text-[13px] tabular-nums"
+                                        :class="attendanceColor(student.attendance_rate)"
+                                    >
+                                        {{ student.attendance_rate }}%
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </template>
+                </div>
+
+                <!-- Panel footer -->
+                <div class="px-6 py-4 border-t border-[#E6DDD4] shrink-0">
+                    <template v-if="activePanel === 'tracks'">
+                        <button
+                            type="button"
+                            class="font-sans text-[13px] text-[#940002] hover:underline"
+                            @click="() => { closePanel(); router.push({ name: 'branch-manager-tracks' }) }"
+                        >
+                            Manage Tracks →
+                        </button>
+                    </template>
+                    <template v-else>
+                        <p class="font-sans text-[12px] text-[#AAAAAA]">
+                            Click any student row to open their full profile
+                        </p>
+                    </template>
+                </div>
+            </div>
+        </Transition>
+    </Teleport>
 </template>

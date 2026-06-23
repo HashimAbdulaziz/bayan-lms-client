@@ -4,6 +4,8 @@ import { useTracks } from '@/composables/useTracks'
 import { billingApi } from '@/api/modules/billing.api'
 import type { CohortAnalyticsStudent } from '@/types/analytics.types'
 
+export type EnrolledStudent = CohortAnalyticsStudent & { cohort_name: string; cohort_id: number }
+
 interface BillingSnapshotRow {
     id: number
     person_id: number
@@ -40,6 +42,20 @@ export function useBranchDashboard() {
     const activeTracksCount = computed(() =>
         tracks.value.filter((track) => track.active_cohort !== null).length,
     )
+
+    const allStudents = computed((): EnrolledStudent[] => {
+        const rows: EnrolledStudent[] = []
+        for (const cohort of cohortAnalytics.value) {
+            for (const student of cohort.students) {
+                rows.push({
+                    ...student,
+                    cohort_name: cohort.meta.cohort_name,
+                    cohort_id: cohort.meta.cohort_id,
+                })
+            }
+        }
+        return rows.sort((a, b) => a.name.localeCompare(b.name))
+    })
 
     const trackPerformance = computed(() => {
         const byTrack = new Map<string, { attendance: number; passRate: number; students: number }>()
@@ -187,6 +203,8 @@ export function useBranchDashboard() {
         loading,
         error,
         branchSummary,
+        tracks,
+        allStudents,
         activeTracksCount,
         pendingBillingHours,
         trackPerformance,

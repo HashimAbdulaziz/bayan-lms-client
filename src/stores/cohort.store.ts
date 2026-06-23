@@ -58,6 +58,7 @@ export const useCohortStore = defineStore('cohort', () => {
     // 2. Drawer UI State
     const isStudentDrawerOpen = ref(false);
     const isProfileLoading = ref(false);
+    const openedFromPanel = ref(false);
 
     // 3. Profile Context State
     const activeStudentId = ref<number | null>(null);
@@ -96,11 +97,12 @@ export const useCohortStore = defineStore('cohort', () => {
     }
 
     // 5. Drawer Orchestrator Action
-    const openStudentProfile = async (id: number, name: string, cohort: string, labGroup: string) => {
+    const openStudentProfile = async (id: number, name: string, cohort: string, labGroup: string, fromPanel = false) => {
       activeStudentId.value = id;
       activeStudentName.value = name;
       activeCohortName.value = cohort;
       activeLabGroupName.value = labGroup;
+      openedFromPanel.value = fromPanel;
 
       isStudentDrawerOpen.value = true;
       isProfileLoading.value = true;
@@ -134,6 +136,7 @@ export const useCohortStore = defineStore('cohort', () => {
       isStudentDrawerOpen.value = false;
       setTimeout(() => {
         activeStudentId.value = null;
+        openedFromPanel.value = false;
         tags.value = [];
         notes.value = [];
         analytics.value = null;
@@ -141,9 +144,9 @@ export const useCohortStore = defineStore('cohort', () => {
       }, 300);
     };
 
-    return { 
+    return {
       cohorts, students, isLoading, fetchCohorts, fetchCohortStudents,
-      isStudentDrawerOpen, isProfileLoading, activeStudentId, activeStudentName, 
+      isStudentDrawerOpen, isProfileLoading, openedFromPanel, activeStudentId, activeStudentName,
       activeCohortName, activeLabGroupName, tags, notes, analytics, attendanceRecords,
       openStudentProfile, closeStudentProfile
     }
